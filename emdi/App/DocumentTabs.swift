@@ -11,12 +11,14 @@ enum DocumentTabs {
         window.tabbingIdentifier = identifier
         window.tabbingMode = .preferred
         DocumentSaving.askBeforeDiscardingChanges(in: window)
-        AppearanceToggle.shared.install(in: window)
+        // Title bar buttons, right to left (each one goes left of the previous): table of contents,
+        // keyboard shortcuts, appearance.
         if let outline { OutlineToggle.install(in: window, outline: outline) }
         TitlebarButton.install(TitlebarButton.make(symbol: "keyboard", description: "Keyboard Shortcuts",
                                                    target: KeyboardShortcutsWindow.shared,
                                                    action: #selector(KeyboardShortcutsWindow.show)),
                                id: "emdi.keyboardShortcuts", in: window)
+        AppearanceToggle.shared.install(in: window)
 
         // Join the frontmost visible document window, unless this one is already in its tab group.
         let others = NSApp.orderedWindows.filter {
