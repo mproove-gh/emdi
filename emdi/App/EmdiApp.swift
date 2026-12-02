@@ -15,6 +15,7 @@ struct EmdiApp: App {
                                                                          withContents: withContents))
         }
         .commands {
+            AboutCommands()
             FormatCommands()
             OutlineCommands()
             HelpCommands()

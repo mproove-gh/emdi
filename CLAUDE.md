@@ -33,7 +33,7 @@ open build/Build/Products/Debug/emdi.app                           # run
 zsh tools/make-installers.sh                                       # Release build + build/emdi-<version>.dmg, .pkg and .zip for sharing
 ```
 
-- `emdi/Info.plist` is generated from the `info:` section of `project.yml`, so edit document types and other plist keys there. The About panel's credit line is `NSHumanReadableCopyright`. The version shown there comes from `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` through `$(…)` references in `info:`, so bump those settings, not the plist.
+- `emdi/Info.plist` is generated from the `info:` section of `project.yml`, so edit document types and other plist keys there. The About panel's credit line is `NSHumanReadableCopyright`: `AboutPanel` (`emdi/App/AboutPanel.swift`, opened by emdi ▸ About emdi through `AboutCommands`) shows it in the credits area followed by the small Alpine Bear picture (`emdi/Resources/AlpineBear.png`, `imageWidth` 96 pt), and hides the panel's own copyright line so it isn't repeated. The version shown there comes from `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` through `$(…)` references in `info:`, so bump those settings, not the plist.
 - Tests use Swift Testing (`import Testing`, `@Test`, `#expect`), not XCTest.
 - Sources are grouped by role: `emdi/App`, `emdi/Document`, `emdi/Markdown` (pure parsing, no AppKit) and `emdi/Editor` (AppKit). New files are picked up after `xcodegen generate`.
 

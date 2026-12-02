@@ -46,7 +46,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         # Shown under the version in emdi ▸ About emdi.
-        NSHumanReadableCopyright: Built by XToF with Claude and love
+        NSHumanReadableCopyright: Built by Alpine Bear with Claude and love
         LSApplicationCategoryType: public.app-category.productivity
         CFBundleDocumentTypes:
           - CFBundleTypeName: Markdown Document
