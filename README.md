@@ -106,19 +106,19 @@ The [latest release](https://github.com/mproove-gh/emdi/releases/latest) offers 
 
 | File | How it installs | Best for |
 | --- | --- | --- |
-| `emdi-1.0.0.pkg` | An installer puts emdi in Applications for you | Most people |
-| `emdi-1.0.0.dmg` | You drag emdi onto the Applications folder | Those used to Mac apps |
-| `emdi-1.0.0.zip` | You unzip and move emdi yourself | Scripts, or if you prefer zips |
+| `emdi-1.1.0.pkg` | An installer puts emdi in Applications for you | Most people |
+| `emdi-1.1.0.dmg` | You drag emdi onto the Applications folder | Those used to Mac apps |
+| `emdi-1.1.0.zip` | You unzip and move emdi yourself | Scripts, or if you prefer zips |
 
 ### With the installer (.pkg)
 
-1. Double-click `emdi-1.0.0.pkg`. macOS says it *“could not verify”* the package. Click **Done**, not Move to Trash.
+1. Double-click `emdi-1.1.0.pkg`. macOS says it *“could not verify”* the package. Click **Done**, not Move to Trash.
 2. Open **System Settings ▸ Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to the message about the package. Confirm with your password or Touch ID, then click **Open**.
 3. Follow the installer: **Continue**, **Install**, then your password. emdi is now in Applications and opens without any further warning.
 
 ### With the disk image (.dmg) or the zip
 
-1. Open `emdi-1.0.0.dmg` and drag **emdi** onto the **Applications** folder next to it. With the zip, double-click it and move **emdi.app** to Applications yourself.
+1. Open `emdi-1.1.0.dmg` and drag **emdi** onto the **Applications** folder next to it. With the zip, double-click it and move **emdi.app** to Applications yourself.
 2. Open emdi from Applications. macOS says it *“could not verify emdi”*. Click **Done**, not Move to Trash.
 3. Open **System Settings ▸ Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to the message about emdi. Confirm with your password or Touch ID, then click **Open**.
 
