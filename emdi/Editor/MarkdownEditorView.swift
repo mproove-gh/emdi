@@ -7,6 +7,8 @@ struct MarkdownEditorView: NSViewRepresentable {
     @Binding var text: String
     /// The document's file, used to resolve relative image paths. Nil for an unsaved document.
     var fileURL: URL?
+    /// The window's table of contents: filled after each parse, and asks the editor to reveal headings.
+    var outline: DocumentOutline? = nil
 
     func makeCoordinator() -> Coordinator {
         Coordinator(text: $text)
@@ -45,6 +47,8 @@ struct MarkdownEditorView: NSViewRepresentable {
 
         textView.string = text
         context.coordinator.fileURL = fileURL
+        context.coordinator.outline = outline
+        outline?.reveal = { [weak coordinator = context.coordinator] entry in coordinator?.reveal(entry) }
         context.coordinator.attach(textView)
         return scrollView
     }
@@ -72,6 +76,7 @@ struct MarkdownEditorView: NSViewRepresentable {
         /// True between an edit starting and `textDidChange`, when `spans` no longer match the text.
         private var isEditing = false
         var fileURL: URL?
+        weak var outline: DocumentOutline?
         private let imageCache = ImageCache()
         private var fontSettings = FontSettings()
         private var defaultsObserver: (any NSObjectProtocol)?
@@ -148,6 +153,10 @@ struct MarkdownEditorView: NSViewRepresentable {
             textView.quotePrefixRanges = spans.compactMap { span in
                 if case .quoteMarker = span.kind { span.range } else { nil }
             }
+            if let outline {
+                let entries = TableOfContents.entries(from: spans, in: textView.string)
+                if entries != outline.entries { outline.entries = entries }
+            }
             restyle(force: true)
         }
 
@@ -160,6 +169,18 @@ struct MarkdownEditorView: NSViewRepresentable {
             lastImageWidth = imageWidth
             MarkdownTheme.apply(spans, to: storage, selection: selection, context: themeContext)
             textView.typingAttributes = MarkdownTheme.baseAttributes
+        }
+
+        /// Puts the caret at the end of the heading's first line and scrolls the heading to the top.
+        func reveal(_ entry: OutlineEntry) {
+            guard let textView else { return }
+            let text = textView.string as NSString
+            guard NSMaxRange(entry.range) <= text.length else { return }
+            var lineEnd = 0
+            text.getLineStart(nil, end: nil, contentsEnd: &lineEnd, for: NSRange(location: entry.range.location, length: 0))
+            textView.window?.makeFirstResponder(textView)
+            textView.setSelectedRange(NSRange(location: min(lineEnd, NSMaxRange(entry.range)), length: 0))
+            textView.scrollToTop(ofCharacterAt: entry.range.location)
         }
 
         func textView(_ textView: NSTextView, shouldChangeTextIn range: NSRange, replacementString: String?) -> Bool {

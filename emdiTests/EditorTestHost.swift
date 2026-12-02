@@ -17,11 +17,11 @@ final class EditorTestHost {
     private let box: Box
 
     /// Loads `text`, or samples/showcase.md when nil.
-    init(text: String? = nil, width: CGFloat = 800, height: CGFloat = 700) throws {
+    init(text: String? = nil, width: CGFloat = 800, height: CGFloat = 700, outline: DocumentOutline? = nil) throws {
         box = Box(try text ?? String(contentsOf: Self.showcase, encoding: .utf8))
         let box = box
         let binding = Binding(get: { box.text }, set: { box.text = $0 })
-        let view = NSHostingView(rootView: MarkdownEditorView(text: binding, fileURL: Self.showcase))
+        let view = NSHostingView(rootView: MarkdownEditorView(text: binding, fileURL: Self.showcase, outline: outline))
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: height),
                           styleMask: [.titled, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false  // ARC owns it; close() must not release it again.

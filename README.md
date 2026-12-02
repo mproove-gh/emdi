@@ -61,6 +61,7 @@ The file stays plain Markdown. emdi never converts your text to rich text and ba
 
 ### App
 - Every document opens as a tab of the same window.
+- A table of contents in a panel on the right, opened with the title bar button or ⌥⌘0. Click a heading to scroll to it.
 - Light, Dark or System appearance, set in Settings or with a button in the title bar. Both themes are soft paper tones and are checked for readable contrast.
 - Choice of text font, text size and code font in Settings.
 - Optional saving while you type. Otherwise, emdi asks you to save before closing.

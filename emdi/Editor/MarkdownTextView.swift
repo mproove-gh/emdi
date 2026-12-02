@@ -208,6 +208,29 @@ final class MarkdownTextView: NSTextView {
         return true
     }
 
+    /// Scrolls so the line holding `offset` is at the top of the visible area, or as close as the end
+    /// of the document allows.
+    func scrollToTop(ofCharacterAt offset: Int) {
+        guard let layoutManager = textLayoutManager, let content = layoutManager.textContentManager,
+              let scrollView = enclosingScrollView,
+              let location = content.location(content.documentRange.location, offsetBy: offset) else { return }
+        // TextKit 2 only estimates the height of what it hasn't laid out: lay out everything above first,
+        // otherwise the heading isn't where its fragment says.
+        if let above = NSTextRange(location: content.documentRange.location, end: location) {
+            layoutManager.ensureLayout(for: above)
+        }
+        layoutManager.ensureLayout(for: NSTextRange(location: location))
+        // Grows the view to the measured height: scrolling is clamped to the view's current (estimated) size.
+        layoutManager.textViewportLayoutController.layoutViewport()
+        guard let fragment = layoutManager.textLayoutFragment(for: location) else { return }
+        // The heading's own space above it is inside its fragment and gives it some room under the top edge.
+        let clip = scrollView.contentView
+        let target = NSRect(origin: NSPoint(x: clip.bounds.minX, y: fragment.layoutFragmentFrame.minY + textContainerOrigin.y),
+                            size: clip.bounds.size)
+        clip.scroll(to: clip.constrainBoundsRect(target).origin)
+        scrollView.reflectScrolledClipView(clip)
+    }
+
     // MARK: Task checkboxes
 
     /// Hidden `- [ ] ` prefixes of the task items, set by the coordinator after each parse.

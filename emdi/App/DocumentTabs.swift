@@ -7,11 +7,12 @@ import SwiftUI
 enum DocumentTabs {
     static let identifier = "emdi.document"
 
-    static func adopt(_ window: NSWindow) {
+    static func adopt(_ window: NSWindow, outline: DocumentOutline? = nil) {
         window.tabbingIdentifier = identifier
         window.tabbingMode = .preferred
         DocumentSaving.askBeforeDiscardingChanges(in: window)
         AppearanceToggle.shared.install(in: window)
+        if let outline { OutlineToggle.install(in: window, outline: outline) }
 
         // Join the frontmost visible document window, unless this one is already in its tab group.
         let others = NSApp.orderedWindows.filter {
@@ -25,13 +26,22 @@ enum DocumentTabs {
 
 /// Placed in each document's view hierarchy to reach its NSWindow as soon as it has one.
 struct DocumentTabsHook: NSViewRepresentable {
-    func makeNSView(context: Context) -> HookView { HookView() }
+    var outline: DocumentOutline?
+
+    func makeNSView(context: Context) -> HookView {
+        let view = HookView()
+        view.outline = outline
+        return view
+    }
+
     func updateNSView(_ nsView: HookView, context: Context) {}
 
     final class HookView: NSView {
+        weak var outline: DocumentOutline?
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            if let window { DocumentTabs.adopt(window) }
+            if let window { DocumentTabs.adopt(window, outline: outline) }
         }
     }
 }

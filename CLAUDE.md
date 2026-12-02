@@ -168,6 +168,14 @@ zsh tools/make-installers.sh                                       # Release bui
 - `LastDocumentQuitter.shared`, started by `AppDelegate`, quits emdi when the last document window closes, so a lone Settings window never stays behind. Its `terminate` closure is replaceable for tests.
 - Testing caveat: an `NSDocument` only becomes "edited" when its undo group closes at the end of a real event. Calling `insertText` from a test doesn't mark it, and ending the undo group by hand corrupts the undo manager (exception at the next click). The close-and-save flow is best checked by hand.
 
+## Table of contents (implemented)
+
+- `TableOfContents.entries(from:in:)` (`emdi/Markdown/TableOfContents.swift`, pure) builds the `OutlineEntry` list (level, title, source range) from the styler's spans, with no second parse: the title is the heading's text minus its `.syntax` spans, whitespace collapsed. Empty headings are skipped; headings in quotes count.
+- `DocumentOutline` (`emdi/App/Outline.swift`) is the per-window `@Observable` model: `entries`, `isShown` (remembered in the `showTableOfContents` user default for new windows) and `reveal`. `DocumentWindow` is the root view of each document scene: the editor with an `.inspector` holding `OutlinePanel`. The coordinator fills `entries` after each parse (only when they changed) and sets `reveal`.
+- The panel opens from the `OutlineToggle` title bar accessory (`sidebar.right`, installed by `DocumentTabs.adopt` next to the appearance button, which follows `isShown` through observation tracking) or View ▸ Show Table of Contents (⌥⌘0, `OutlineCommands`, through the `documentOutline` focused scene value).
+- A click puts the caret at the end of the heading's first line and calls `MarkdownTextView.scrollToTop(ofCharacterAt:)`. It lays out everything above the heading, then runs `layoutViewport()` so the view grows to its measured height (scrolling is otherwise clamped to the estimated height and stops short), and scrolls the heading's fragment top to the top of the visible area.
+- A test window hosting `DocumentWindow` gets adopted as a document window, so closing it triggers `LastDocumentQuitter` and the test host exits: set `LastDocumentQuitter.shared.terminate = {}` first.
+
 ## Sample document and scrolling tests
 
 - `samples/showcase.md` (with `samples/images/`) uses every supported feature, for checking emdi by hand. The user ticks its task list while testing, so don't commit those edits unless asked.
