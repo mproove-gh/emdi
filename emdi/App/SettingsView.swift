@@ -208,9 +208,10 @@ private struct FontsPane: View {
         Form {
             Section("Text") {
                 Picker("Font", selection: $textFamily) {
-                    Text("System (SF Pro)").tag("")
+                    Text("Inter (default)").tag("")
+                    Text("System (SF Pro)").tag(FontSettings.systemFamily)
                     Divider()
-                    ForEach(Self.families, id: \.self) { Text($0).tag($0) }
+                    ForEach(Self.families.filter { $0 != FontSettings.defaultTextFamily }, id: \.self) { Text($0).tag($0) }
                 }
                 LabeledContent("Size") {
                     HStack(spacing: 6) {

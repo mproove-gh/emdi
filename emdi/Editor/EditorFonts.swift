@@ -1,11 +1,17 @@
 import AppKit
 
-/// The fonts chosen in Settings, stored in user defaults. An empty family means the system font
-/// (SF Pro for text, SF Mono for code).
+/// The fonts chosen in Settings, stored in user defaults. An empty text family means the default, Inter
+/// (bundled with emdi); `systemFamily` means SF Pro. An empty code family means the system's SF Mono.
 struct FontSettings: Equatable, Sendable {
     static let textFamilyKey = "textFontFamily"
     static let textSizeKey = "textFontSize"
     static let codeFamilyKey = "codeFontFamily"
+
+    /// The text font emdi ships with: Inter by Rasmus Andersson, as its variable font.
+    static let defaultTextFamily = "Inter Variable"
+    /// The stored text family that picks the system font (SF Pro). Starts with a dot, like the system's
+    /// hidden families, so it can't clash with an installed one.
+    static let systemFamily = ".system"
 
     static let defaultTextSize: Double = 15
     static let textSizes: ClosedRange<Double> = 11...28
@@ -13,6 +19,15 @@ struct FontSettings: Equatable, Sendable {
     var textFamily = ""
     var textSize = defaultTextSize
     var codeFamily = ""
+
+    /// The text family to look up: Inter for the default, "" (the system font) for `systemFamily`.
+    var resolvedTextFamily: String {
+        switch textFamily {
+        case "": Self.defaultTextFamily
+        case Self.systemFamily: ""
+        default: textFamily
+        }
+    }
 
     static func current(_ defaults: UserDefaults = .standard) -> FontSettings {
         let size = defaults.object(forKey: textSizeKey) as? Double ?? defaultTextSize
@@ -33,7 +48,7 @@ struct EditorFonts {
     init(_ settings: FontSettings = .current()) {
         self.settings = settings
         let size = CGFloat(settings.textSize)
-        body = Self.font(family: settings.textFamily, size: size, weight: 5) ?? .systemFont(ofSize: size)
+        body = Self.font(family: settings.resolvedTextFamily, size: size, weight: 5) ?? .systemFont(ofSize: size)
         code = Self.font(family: settings.codeFamily, size: size - 1, weight: 5)
             ?? .monospacedSystemFont(ofSize: size - 1, weight: .regular)
     }
@@ -45,7 +60,7 @@ struct EditorFonts {
         let ratios: [CGFloat] = [32, 25, 21, 18, 15, 14].map { $0 / 15 }
         let size = (self.size * ratios[min(max(level, 1), 6) - 1]).rounded()
         let bold = level <= 2
-        if let font = Self.font(family: settings.textFamily, size: size, weight: bold ? 9 : 8) {
+        if let font = Self.font(family: settings.resolvedTextFamily, size: size, weight: bold ? 9 : 8) {
             return font
         }
         return .systemFont(ofSize: size, weight: bold ? .bold : .semibold)

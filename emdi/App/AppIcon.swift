@@ -46,6 +46,11 @@ enum AppIcon {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Before any document opens, so its first styling already finds Inter.
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        BundledFonts.register()
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         _ = LastDocumentQuitter.shared
         AppearanceChoice.current.apply()

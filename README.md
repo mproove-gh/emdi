@@ -64,7 +64,7 @@ The file stays plain Markdown. emdi never converts your text to rich text and ba
 - A Keyboard Shortcuts window, from the keyboard button in the title bar or Help ▸ Keyboard Shortcuts (⌘/).
 - A table of contents in a panel on the right, opened with the title bar button or ⌥⌘0. Click a heading to scroll to it.
 - Light, Dark or System appearance, set in Settings or with a button in the title bar. Both themes are soft paper tones and are checked for readable contrast.
-- Choice of text font, text size and code font in Settings.
+- Text is set in [Inter](https://rsms.me/inter/) by Rasmus Andersson, bundled with emdi. Settings lets you pick another text font, the text size and the code font.
 - Optional saving while you type. Otherwise, emdi asks you to save before closing.
 - A setting makes emdi the default app for `.md` files, and another gives them back to the app you used before.
 - Two app icons to choose from.
@@ -84,6 +84,7 @@ The file stays plain Markdown. emdi never converts your text to rich text and ba
 - AppKit `NSTextView` with **TextKit 2** for the editor. Custom layout fragments draw the code panels, tables, checkboxes, bullets, quote bars and images.
 - [swift-markdown](https://github.com/swiftlang/swift-markdown) (Apple, based on cmark-gfm) for parsing GitHub-Flavored Markdown. It is the only dependency.
 - A small built-in tokenizer for code highlighting.
+- The Inter variable font (about 1.7 MB), registered for emdi only when it starts.
 - The project file is generated with [XcodeGen](https://github.com/yonaskolb/XcodeGen), and the tests use Swift Testing.
 
 ## Built with Claude Code
@@ -151,6 +152,10 @@ open build/Build/Products/Release/emdi.app
 `xcodebuild -scheme emdi -derivedDataPath build test` runs the tests. `zsh tools/make-installers.sh` builds the `.pkg`, `.dmg` and `.zip` in `build/`. [`samples/showcase.md`](samples/showcase.md) uses every feature and is a good file to try emdi on.
 
 An app you build yourself is signed on your own Mac, so macOS opens it without the warning.
+
+## Credits
+
+- Text font: [Inter](https://rsms.me/inter/), designed by Rasmus Andersson, under the [SIL Open Font License 1.1](emdi/Resources/Fonts/Inter-LICENSE.txt). emdi bundles the variable version and uses it only inside the app: nothing is installed on your Mac.
 
 ## License
 

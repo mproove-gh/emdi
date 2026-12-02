@@ -1,12 +1,14 @@
 import AppKit
 import SwiftUI
 
-/// emdi ▸ About emdi: the standard panel, with the credit line (`NSHumanReadableCopyright`) followed by
-/// a small Alpine Bear picture, both in the credits area.
+/// emdi ▸ About emdi: the standard panel, with the credit line (`NSHumanReadableCopyright`), a small
+/// Alpine Bear picture and the text font's credit, all in the credits area.
 @MainActor
 enum AboutPanel {
     /// The picture's width in points.
     static let imageWidth: CGFloat = 96
+    /// The bundled text font and its author (Inter is under the SIL Open Font License).
+    static let fontCredit = "Text set in Inter, by Rasmus Andersson"
 
     static func show() {
         NSApp.orderFrontStandardAboutPanel(options: [
@@ -35,6 +37,11 @@ enum AboutPanel {
             picture.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: picture.length))
             text.append(picture)
         }
+        text.append(NSAttributedString(string: "\n" + fontCredit, attributes: [
+            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize - 1),
+            .foregroundColor: NSColor.tertiaryLabelColor,
+            .paragraphStyle: paragraph,
+        ]))
         return text
     }
 }

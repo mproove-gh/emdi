@@ -3,11 +3,28 @@ import Testing
 @testable import emdi
 
 struct EditorFontsTests {
-    @Test func defaultsAreTheSystemFonts() {
+    @Test func defaultsAreInterAndSystemMono() {
+        #expect(BundledFonts.register().isEmpty)
         let fonts = EditorFonts(FontSettings())
         #expect(fonts.body.pointSize == 15)
+        #expect(fonts.body.familyName == FontSettings.defaultTextFamily)
         #expect(fonts.code.pointSize == 14)
         #expect(fonts.code.isFixedPitch)
+    }
+
+    @Test func interHasRealBoldAndItalic() {
+        BundledFonts.register()
+        let fonts = EditorFonts(FontSettings())
+        let manager = NSFontManager.shared
+        #expect(manager.weight(of: fonts.heading(level: 1)) == 9)
+        #expect(manager.weight(of: fonts.heading(level: 3)) == 8)
+        let italic = manager.convert(fonts.body, toHaveTrait: .italicFontMask)
+        #expect(italic.fontName != fonts.body.fontName)
+        #expect(manager.traits(of: italic).contains(.italicFontMask))
+    }
+
+    @Test func systemChoiceGivesSFPro() {
+        let fonts = EditorFonts(FontSettings(textFamily: FontSettings.systemFamily))
         #expect(fonts.body.familyName == NSFont.systemFont(ofSize: 15).familyName)
     }
 
