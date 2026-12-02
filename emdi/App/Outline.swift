@@ -41,7 +41,8 @@ struct DocumentWindow: View {
     }
 }
 
-/// The list of headings, indented by level. A click scrolls the editor to the heading.
+/// The list of headings, indented by level, on a shade deeper than the page. A click scrolls the
+/// editor to the heading.
 struct OutlinePanel: View {
     let outline: DocumentOutline
     @State private var hovered: Int?
@@ -50,8 +51,9 @@ struct OutlinePanel: View {
         let top = outline.entries.map(\.level).min() ?? 1
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 1) {
-                Text("Contents")
-                    .font(.callout.weight(.semibold))
+                Text("CONTENTS")
+                    .font(.caption.weight(.semibold))
+                    .tracking(1.2)
                     .foregroundStyle(Color(nsColor: EditorPalette.secondaryText))
                     .padding(.horizontal, 8)
                     .padding(.bottom, 6)
@@ -68,7 +70,8 @@ struct OutlinePanel: View {
                     .foregroundStyle(Color(nsColor: EditorPalette.secondaryText))
             }
         }
-        .settingsBackground()
+        .scrollContentBackground(.hidden)
+        .background(Color(nsColor: EditorPalette.panelBackground))
     }
 
     private func row(_ entry: OutlineEntry, depth: Int) -> some View {
@@ -84,7 +87,7 @@ struct OutlinePanel: View {
                 .padding(.vertical, 4)
                 .padding(.horizontal, 8)
                 .background(RoundedRectangle(cornerRadius: 6)
-                    .fill(hovered == entry.id ? Color(nsColor: EditorPalette.inlineCodeBackground) : .clear))
+                    .fill(hovered == entry.id ? Color(nsColor: EditorPalette.background) : .clear))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

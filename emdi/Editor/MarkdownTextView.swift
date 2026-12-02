@@ -219,12 +219,19 @@ final class MarkdownTextView: NSTextView {
         if let above = NSTextRange(location: content.documentRange.location, end: location) {
             layoutManager.ensureLayout(for: above)
         }
-        layoutManager.ensureLayout(for: NSTextRange(location: location))
-        // Grows the view to the measured height: scrolling is clamped to the view's current (estimated) size.
+        // Below it, lay out at least a screenful too: an estimated height there (images aren't counted)
+        // makes the document look shorter, and scrolling stops before the heading reaches the top.
+        let clip = scrollView.contentView
+        var top: CGFloat?
+        layoutManager.enumerateTextLayoutFragments(from: location, options: [.ensuresLayout]) { fragment in
+            let frame = fragment.layoutFragmentFrame
+            if top == nil { top = frame.minY }
+            return frame.maxY < (top ?? frame.minY) + clip.bounds.height
+        }
+        // Grows the view to the measured height: scrolling is clamped to the view's current size.
         layoutManager.textViewportLayoutController.layoutViewport()
         guard let fragment = layoutManager.textLayoutFragment(for: location) else { return }
         // The heading's own space above it is inside its fragment and gives it some room under the top edge.
-        let clip = scrollView.contentView
         let target = NSRect(origin: NSPoint(x: clip.bounds.minX, y: fragment.layoutFragmentFrame.minY + textContainerOrigin.y),
                             size: clip.bounds.size)
         clip.scroll(to: clip.constrainBoundsRect(target).origin)

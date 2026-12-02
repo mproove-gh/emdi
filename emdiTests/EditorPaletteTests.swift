@@ -27,6 +27,7 @@ struct EditorPaletteTests {
     @Test func bodyTextIsHighContrast() {
         for name in appearances {
             #expect(contrast(EditorPalette.text, EditorPalette.background, name) >= 12)
+            #expect(contrast(EditorPalette.text, EditorPalette.panelBackground, name) >= 12)
         }
     }
 
@@ -37,6 +38,7 @@ struct EditorPaletteTests {
                                EditorPalette.codeProperty]
         for name in appearances {
             for color in readable { #expect(contrast(color, EditorPalette.background, name) >= 4.5) }
+            #expect(contrast(EditorPalette.secondaryText, EditorPalette.panelBackground, name) >= 4.5)
             for color in code { #expect(contrast(color, EditorPalette.codeBlockBackground, name) >= 4.5) }
         }
     }
@@ -54,7 +56,7 @@ struct EditorPaletteTests {
     @Test func lightAndDarkReallyDiffer() {
         // Light is clearly light but not glaring (bright white tires the eyes).
         let light = luminance(resolved(EditorPalette.background, .aqua))
-        #expect(light > 0.85 && light < 0.93)
+        #expect(light > 0.85 && light < 0.95)
         #expect(luminance(resolved(EditorPalette.background, .darkAqua)) < 0.05)
     }
 }
