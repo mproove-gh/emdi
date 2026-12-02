@@ -161,7 +161,6 @@ enum MarkdownTheme {
                 let text = storage.string as NSString
                 let paragraph = text.paragraphRange(for: range)
                 let style = paragraphStyle(for: fonts).mutableCopy() as! NSMutableParagraphStyle
-                style.minimumLineHeight = (fonts.body.ascender - fonts.body.descender + fonts.body.leading).rounded(.up)
                 style.paragraphSpacingBefore = (fonts.size * 0.5).rounded()
                 storage.addAttribute(.paragraphStyle, value: style, range: paragraph)
                 // A title written after the marker replaces the kind's name.
@@ -178,6 +177,14 @@ enum MarkdownTheme {
                         .font: titleFont, .foregroundColor: EditorPalette.callout(kind),
                     ])
                     storage.addAttributes([.font: hiddenFont, .foregroundColor: NSColor.clear], range: range)
+                    // The line's height must not change when the marker shows. A minimum line height
+                    // can't promise that: TextKit adds the font's leading on top of it, and some fonts
+                    // (Helvetica) are taller than ascender + descender. So the first character keeps
+                    // the body font, invisible and with kern cancelling its advance, and the line gets
+                    // the same metrics as when the marker shows.
+                    let anchor = NSRange(location: range.location, length: 1)
+                    let advance = text.substring(with: anchor).size(withAttributes: [.font: fonts.body]).width
+                    storage.addAttributes([.font: fonts.body, .kern: -advance], range: anchor)
                     storage.addAttribute(.calloutTitle, value: label, range: paragraph)
                     // Room for the icon before a custom title.
                     storage.addAttribute(.kern, value: (fonts.size * MarkdownLayoutFragment.calloutIconRoom).rounded(),
