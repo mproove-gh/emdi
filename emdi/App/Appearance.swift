@@ -56,8 +56,6 @@ extension AppearanceChoice {
 @MainActor
 final class AppearanceToggle: NSObject {
     static let shared = AppearanceToggle()
-    private static let identifier = NSUserInterfaceItemIdentifier("emdi.appearanceToggle")
-
     private let buttons = NSHashTable<NSButton>.weakObjects()
 
     private override init() {
@@ -69,25 +67,9 @@ final class AppearanceToggle: NSObject {
     }
 
     func install(in window: NSWindow) {
-        guard !window.titlebarAccessoryViewControllers.contains(where: { $0.identifier == Self.identifier }) else { return }
-        let button = NSButton(image: NSImage(), target: self, action: #selector(cycle))
-        button.isBordered = false
-        button.imagePosition = .imageOnly
-        button.contentTintColor = .secondaryLabelColor
-        button.translatesAutoresizingMaskIntoConstraints = false
-
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: 36, height: 28))
-        container.addSubview(button)
-        NSLayoutConstraint.activate([
-            button.centerXAnchor.constraint(equalTo: container.centerXAnchor),
-            button.centerYAnchor.constraint(equalTo: container.centerYAnchor),
-        ])
-        let controller = NSTitlebarAccessoryViewController()
-        controller.identifier = Self.identifier
-        controller.view = container
-        controller.layoutAttribute = .trailing
-        window.addTitlebarAccessoryViewController(controller)
-
+        let button = TitlebarButton.make(symbol: AppearanceChoice.current.symbol, description: "Appearance",
+                                         target: self, action: #selector(cycle))
+        guard TitlebarButton.install(button, id: "emdi.appearanceToggle", in: window) else { return }
         buttons.add(button)
         update(button)
     }
@@ -105,9 +87,7 @@ final class AppearanceToggle: NSObject {
 
     private func update(_ button: NSButton) {
         let choice = AppearanceChoice.current
-        let configuration = NSImage.SymbolConfiguration(pointSize: 13, weight: .regular)
-        button.image = NSImage(systemSymbolName: choice.symbol, accessibilityDescription: "Appearance: \(choice.title)")?
-            .withSymbolConfiguration(configuration)
+        button.image = TitlebarButton.image(choice.symbol, description: "Appearance: \(choice.title)")
         button.toolTip = "Appearance: \(choice.title). Click for \(choice.next.title)."
     }
 }

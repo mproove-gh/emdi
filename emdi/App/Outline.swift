@@ -112,7 +112,8 @@ struct OutlineCommands: Commands {
             Button(outline?.isShown == true ? "Hide Table of Contents" : "Show Table of Contents") {
                 outline?.isShown.toggle()
             }
-            .keyboardShortcut("0", modifiers: [.command, .option])
+            .keyboardShortcut(KeyEquivalent(Shortcut.tableOfContents.key),
+                              modifiers: Shortcut.tableOfContents.modifiers.eventModifiers)
             .disabled(outline == nil)
             Divider()
         }
@@ -124,7 +125,8 @@ struct OutlineCommands: Commands {
 final class OutlineToggle: NSTitlebarAccessoryViewController {
     private static let id = NSUserInterfaceItemIdentifier("emdi.outlineToggle")
     private weak var outline: DocumentOutline?
-    private let button = NSButton(image: NSImage(), target: nil, action: nil)
+    private let button = TitlebarButton.make(symbol: "sidebar.right", description: "Table of Contents",
+                                             target: nil, action: nil)
 
     static func install(in window: NSWindow, outline: DocumentOutline) {
         guard !window.titlebarAccessoryViewControllers.contains(where: { $0.identifier == id }) else { return }
@@ -143,18 +145,7 @@ final class OutlineToggle: NSTitlebarAccessoryViewController {
     override func loadView() {
         button.target = self
         button.action = #selector(toggle)
-        button.isBordered = false
-        button.imagePosition = .imageOnly
-        button.image = NSImage(systemSymbolName: "sidebar.right", accessibilityDescription: "Table of Contents")?
-            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 13, weight: .regular))
-        button.translatesAutoresizingMaskIntoConstraints = false
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: 36, height: 28))
-        container.addSubview(button)
-        NSLayoutConstraint.activate([
-            button.centerXAnchor.constraint(equalTo: container.centerXAnchor),
-            button.centerYAnchor.constraint(equalTo: container.centerYAnchor),
-        ])
-        view = container
+        view = TitlebarButton.container(for: button)
         update()
     }
 
@@ -170,6 +161,6 @@ final class OutlineToggle: NSTitlebarAccessoryViewController {
             Task { @MainActor in self?.update() }
         }
         button.contentTintColor = shown ? .labelColor : .secondaryLabelColor
-        button.toolTip = shown ? "Hide Table of Contents (⌥⌘0)" : "Show Table of Contents (⌥⌘0)"
+        button.toolTip = "\(shown ? "Hide" : "Show") Table of Contents (\(Shortcut.tableOfContents.symbols))"
     }
 }

@@ -176,6 +176,13 @@ zsh tools/make-installers.sh                                       # Release bui
 - A click puts the caret at the end of the heading's first line and calls `MarkdownTextView.scrollToTop(ofCharacterAt:)`. It lays out everything above the heading and a screenful below it (an estimated height there, which ignores images, makes the document look shorter and the scroll stops short), then runs `layoutViewport()` so the view grows to its measured height (scrolling is otherwise clamped to the estimated height and stops short), and scrolls the heading's fragment top to the top of the visible area.
 - A test window hosting `DocumentWindow` gets adopted as a document window, so closing it triggers `LastDocumentQuitter` and the test host exits: set `LastDocumentQuitter.shared.terminate = {}` first.
 
+## Keyboard Shortcuts window (implemented)
+
+- `KeyboardShortcutList.sections` (`emdi/App/KeyboardShortcuts.swift`) lists every shortcut and key or mouse gesture for the window. The Text, Headings and Blocks sections are built from `FormatCommand.shortcut`, so a new command's shortcut appears by itself; the list, table, mouse and standard ones are written out there, so update them when that behaviour changes. `Shortcut.symbols` writes a shortcut as menus do (⌃⌥⇧⌘ then the key). The ⌥⌘0 and ⌘/ shortcuts are `Shortcut.tableOfContents` and `Shortcut.keyboardShortcuts`, used by both the menus and the list.
+- `KeyboardShortcutsWindow.shared.show()` opens one `NSWindow` (not tabbed with documents) hosting `KeyboardShortcutsView`: two columns of sections on the paper, keys on `panelBackground` caps. It opens from the `keyboard` title bar button and from Help ▸ Keyboard Shortcuts (`HelpCommands`, which replaces the missing help book).
+- The title bar buttons (keyboard, table of contents, appearance) are made with `TitlebarButton` (`emdi/App/TitlebarButton.swift`); each one installed later goes to the left of the previous ones.
+- A test window smaller than the editor's minimum size (480 × 360) shows the editor running under the title bar; that is only the test window.
+
 ## Sample document and scrolling tests
 
 - `samples/showcase.md` (with `samples/images/`) uses every supported feature, for checking emdi by hand. The user ticks its task list while testing, so don't commit those edits unless asked.

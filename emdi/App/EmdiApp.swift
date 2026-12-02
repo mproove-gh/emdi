@@ -11,6 +11,7 @@ struct EmdiApp: App {
         .commands {
             FormatCommands()
             OutlineCommands()
+            HelpCommands()
         }
 
         Settings {
