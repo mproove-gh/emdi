@@ -50,7 +50,7 @@ struct EditorScrollingTests {
         host.pump()
         let before = host.topOfView()
         // Move the caret into blocks of different kinds, as clicks would.
-        for needle in ["## 6. Tables", "| Lorem        |", "EMD-002", "![The emdi icon, large]", "Three asterisks",
+        for needle in ["## 6. Tables", "| Lorem", "EMD-002", "![The emdi icon, large]", "Three asterisks",
                        "```swift", "Select a word and press"] {
             textView.setSelectedRange(NSRange(location: try host.location(of: needle), length: 0))
             host.pump()

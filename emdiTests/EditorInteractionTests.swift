@@ -177,6 +177,20 @@ struct EditorInteractionTests {
         #expect(abs(shown.layoutFragmentFrame.height - hiddenHeight) < 1)
     }
 
+    @Test func emptyTableRowsKeepTheirHeightAndBorders() throws {
+        let host = try EditorTestHost(text: "Intro.\n\n| A | Right |\n| --- | --: |\n| one | two |\n|  |  |\n| three | four |\n\nEnd.\n")
+        defer { host.close() }
+        host.textView.setSelectedRange(NSRange(location: 0, length: 0))
+        host.pump()
+        let filled = try #require(host.fragment(at: try host.location(of: "| one")) as? TableRowLayoutFragment)
+        let empty = try #require(host.fragment(at: try host.location(of: "|  |")) as? TableRowLayoutFragment)
+        #expect(abs(empty.layoutFragmentFrame.height - filled.layoutFragmentFrame.height) < 0.5)
+        let filledBorders = filled.cellBorders.map(\.x)
+        let emptyBorders = empty.cellBorders.map(\.x)
+        #expect(filledBorders.count == 3 && emptyBorders.count == 3)
+        for (a, b) in zip(filledBorders, emptyBorders) { #expect(abs(a - b) < 0.5) }
+    }
+
     @Test func narrowTablesKeepTheirWidthAndWideOnesFillTheColumn() throws {
         let wideCell = String(repeating: "word ", count: 14)
         let host = try EditorTestHost(text: "| A | B |\n|---|---|\n| 1 | 2 |\n\n| Long | Text |\n|---|---|\n| \(wideCell)| x |\n")

@@ -642,9 +642,19 @@ enum MarkdownTheme {
         let text = storage.string as NSString
         let pipe = unichar(UInt8(ascii: "|"))
         var cellWidths: [CGFloat] = []
+        // Rows with no cell text, by line start, with the font their cells' characters have before being hidden.
+        var emptyRows: [Int: NSFont] = [:]
+        var rowsWithText: Set<Int> = []
         for cell in cells {
             cellWidths.append(contentWidth(of: cell.range, in: storage))
             let content = contentRange(of: cell.range, in: text)
+            let lineStart = text.lineRange(for: NSRange(location: cell.range.location, length: 0)).location
+            if content.length > 0 {
+                rowsWithText.insert(lineStart)
+            } else if emptyRows[lineStart] == nil, cell.range.length > 0, NSMaxRange(cell.range) <= storage.length,
+                      let font = storage.attribute(.font, at: cell.range.location, effectiveRange: nil) as? NSFont {
+                emptyRows[lineStart] = font
+            }
             let padding = [NSRange(location: cell.range.location, length: content.location - cell.range.location),
                            NSRange(location: NSMaxRange(content), length: NSMaxRange(cell.range) - NSMaxRange(content))]
             for range in padding where range.length > 0 {
@@ -688,6 +698,16 @@ enum MarkdownTheme {
                 kerns[closing, default: 0] += trailing
                 borderOffsets[closing] = trailing
             }
+        }
+        // A row with no cell text has only hidden characters left and would be laid out as a thin line.
+        // Its first pipe gets the cells' font back (still clear) so the row keeps a full line's height,
+        // and the pipe's advance is taken back from its kern so the columns don't move.
+        for (lineStart, font) in emptyRows where !rowsWithText.contains(lineStart) {
+            let line = text.lineRange(for: NSRange(location: lineStart, length: 0))
+            guard let first = kerns.keys.filter({ NSLocationInRange($0, line) }).min() else { continue }
+            let advance = NSAttributedString(string: "|", attributes: [.font: font]).size().width
+            storage.addAttribute(.font, value: font, range: NSRange(location: first, length: 1))
+            kerns[first, default: 0] -= advance
         }
         for (index, kern) in kerns {
             storage.addAttribute(.kern, value: kern, range: NSRange(location: index, length: 1))
