@@ -26,6 +26,7 @@ enum FormatCommand: String, CaseIterable, Sendable {
     case bold, italic, strikethrough, inlineCode, link, clearFormatting
     case paragraph, heading1, heading2, heading3, heading4, heading5, heading6
     case quote, bulletList, numberedList, taskList, codeBlock
+    case calloutNote, calloutTip, calloutImportant, calloutWarning, calloutCaution
     case table, horizontalRule
     case insertColumnLeft, insertColumnRight, deleteColumn
     case insertRowAbove, insertRowBelow, deleteRow
@@ -34,6 +35,7 @@ enum FormatCommand: String, CaseIterable, Sendable {
     static let inlineGroup: [FormatCommand] = [.bold, .italic, .strikethrough, .inlineCode, .link, .clearFormatting]
     static let headingGroup: [FormatCommand] = [.paragraph, .heading1, .heading2, .heading3, .heading4, .heading5, .heading6]
     static let blockGroup: [FormatCommand] = [.quote, .bulletList, .numberedList, .taskList, .codeBlock]
+    static let calloutGroup: [FormatCommand] = [.calloutNote, .calloutTip, .calloutImportant, .calloutWarning, .calloutCaution]
     static let insertGroup: [FormatCommand] = [.table, .horizontalRule]
     /// The Table submenu, in sections separated by dividers.
     static let tableSections: [[FormatCommand]] = [
@@ -41,6 +43,21 @@ enum FormatCommand: String, CaseIterable, Sendable {
         [.insertColumnLeft, .insertColumnRight, .deleteColumn],
         [.alignColumnLeft, .alignColumnCenter, .alignColumnRight],
     ]
+
+    /// The kind of a Callout command, nil for other commands.
+    var calloutKind: CalloutKind? {
+        switch self {
+        case .calloutNote: .note
+        case .calloutTip: .tip
+        case .calloutImportant: .important
+        case .calloutWarning: .warning
+        case .calloutCaution: .caution
+        default: nil
+        }
+    }
+
+    /// The SF Symbol shown next to the command in menus, if any.
+    var symbol: String? { calloutKind?.symbol }
 
     /// The row/column operation of a Table command, nil for other commands.
     var tableOperation: TableStructure.Operation? {
@@ -84,6 +101,7 @@ enum FormatCommand: String, CaseIterable, Sendable {
         case .numberedList: "Numbered List"
         case .taskList: "Task List"
         case .codeBlock: "Code Block"
+        case .calloutNote, .calloutTip, .calloutImportant, .calloutWarning, .calloutCaution: calloutKind!.title
         case .table: "Table"
         case .horizontalRule: "Horizontal Rule"
         case .insertColumnLeft: "Insert Column Left"
@@ -118,6 +136,7 @@ enum FormatCommand: String, CaseIterable, Sendable {
         case .numberedList: Shortcut(key: "o", modifiers: [.command, .option])
         case .taskList: Shortcut(key: "x", modifiers: [.command, .option])
         case .codeBlock: Shortcut(key: "c", modifiers: [.command, .option])
+        case .calloutNote, .calloutTip, .calloutImportant, .calloutWarning, .calloutCaution: nil
         case .table, .horizontalRule: nil  // ⌥⌘T is taken by View ▸ Show Toolbar
         case .insertColumnLeft, .insertColumnRight, .deleteColumn, .insertRowAbove, .insertRowBelow, .deleteRow,
              .alignColumnLeft, .alignColumnCenter, .alignColumnRight: nil
@@ -150,6 +169,8 @@ enum FormatCommand: String, CaseIterable, Sendable {
         case .numberedList: return MarkdownFormatter.toggleLinePrefix(.numbered, in: text, selection: selection)
         case .taskList: return MarkdownFormatter.toggleLinePrefix(.task, in: text, selection: selection)
         case .codeBlock: return MarkdownFormatter.codeBlock(in: text, selection: selection)
+        case .calloutNote, .calloutTip, .calloutImportant, .calloutWarning, .calloutCaution:
+            return MarkdownFormatter.callout(calloutKind!, in: text as String, selection: selection)
         case .table:
             return MarkdownFormatter.insertBlock("| Column 1 | Column 2 |\n| --- | --- |\n|  |  |\n",
                                                  select: NSRange(location: 2, length: 8), in: text, selection: selection)
@@ -209,6 +230,12 @@ enum MarkdownFormatter {
             }
         }
 
+        return removing(removals, from: ns, selection: selection)
+    }
+
+    /// Deletes `removals` from `text` in one edit, mapping the selection through them so it keeps covering
+    /// the same text.
+    private static func removing(_ removals: [NSRange], from ns: NSString, selection: NSRange) -> TextEdit {
         let merged = merge(removals.filter { $0.length > 0 })
         guard let first = merged.first, let last = merged.last else {
             return TextEdit(range: NSRange(location: selection.location, length: 0), replacement: "", selection: selection)
@@ -243,6 +270,97 @@ enum MarkdownFormatter {
             }
         }
         return result
+    }
+
+    // MARK: Callouts
+
+    private static let quoteLinePrefix = try! NSRegularExpression(pattern: "^[ \\t]*>[ \\t]?")
+
+    /// Turns the selected lines into a callout of `kind`, or inserts an empty one on a blank line. In a quote,
+    /// the quote becomes the callout. In a callout of another kind, the kind changes; in one of the same kind,
+    /// the callout goes back to plain text.
+    static func callout(_ kind: CalloutKind, in text: String, selection: NSRange) -> TextEdit {
+        let ns = text as NSString
+        let marker = "[!\(kind.rawValue.uppercased())]"
+        let spans = MarkdownStyler.spans(for: text)
+        let caretLine = ns.lineRange(for: NSRange(location: selection.location, length: 0))
+        func holdsCaret(_ range: NSRange) -> Bool {
+            NSIntersectionRange(range, caretLine).length > 0
+                || (range.location <= selection.location && selection.location <= NSMaxRange(range))
+        }
+
+        // In a callout: change its kind, or remove it.
+        for span in spans where holdsCaret(span.range) {
+            guard case .callout(let current) = span.kind,
+                  let opening = CalloutKind.opening(of: ns.lineRange(for: NSRange(location: span.range.location, length: 0)),
+                                                    in: ns) else { continue }
+            if current != kind {
+                let keyword = ns.range(of: "]", range: opening.marker)
+                let old = NSRange(location: opening.marker.location, length: NSMaxRange(keyword) - opening.marker.location)
+                let delta = (marker as NSString).length - old.length
+                func shifted(_ location: Int) -> Int { location >= NSMaxRange(old) ? location + delta : location }
+                let start = shifted(selection.location)
+                return TextEdit(range: old, replacement: marker,
+                                selection: NSRange(location: start, length: shifted(NSMaxRange(selection)) - start))
+            }
+            var removals: [NSRange] = []
+            let lines = ns.lineRange(for: span.range)
+            ns.enumerateSubstrings(in: lines, options: [.byLines, .substringNotRequired]) { _, line, enclosing, _ in
+                if line.location == lines.location {
+                    let rest = ns.substring(with: NSRange(location: NSMaxRange(opening.marker),
+                                                          length: NSMaxRange(line) - NSMaxRange(opening.marker)))
+                    // A marker line with nothing after the marker goes; otherwise its text stays as a paragraph.
+                    removals.append(rest.trimmingCharacters(in: .whitespaces).isEmpty
+                                    ? enclosing
+                                    : NSRange(location: line.location, length: NSMaxRange(opening.marker) - line.location))
+                } else if let match = quoteLinePrefix.firstMatch(in: text, range: line) {
+                    removals.append(match.range)
+                }
+            }
+            return removing(removals, from: ns, selection: selection)
+        }
+
+        // In a plain quote: make the quote the callout.
+        if let quote = spans.filter({ $0.kind == .blockQuote && holdsCaret($0.range) })
+            .min(by: { $0.range.location < $1.range.location }) {
+            let start = ns.lineRange(for: NSRange(location: quote.range.location, length: 0)).location
+            let insertion = "> \(marker)\n"
+            let length = (insertion as NSString).length
+            func shifted(_ location: Int) -> Int { location >= start ? location + length : location }
+            let caret = shifted(selection.location)
+            return TextEdit(range: NSRange(location: start, length: 0), replacement: insertion,
+                            selection: NSRange(location: caret, length: shifted(NSMaxRange(selection)) - caret))
+        }
+
+        // Elsewhere: wrap the selected lines, or insert an empty callout on a blank line.
+        let (range, content, _) = lines(in: ns, around: selection)
+        // A text line right after the callout would join it (lazy continuation): keep a blank line between.
+        var after = ""
+        if NSMaxRange(range) < ns.length {
+            let next = ns.lineRange(for: NSRange(location: NSMaxRange(range) + 1, length: 0))
+            if NSMaxRange(range) + 1 < ns.length,
+               !ns.substring(with: next).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { after = "\n" }
+        }
+        if content.trimmingCharacters(in: .whitespaces).isEmpty {
+            var before = ""
+            if range.location > 0 {
+                let previous = ns.substring(with: ns.lineRange(for: NSRange(location: range.location - 1, length: 0)))
+                if !previous.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { before = "\n" }
+            }
+            let replacement = before + "> \(marker)\n> "
+            let caret = range.location + (replacement as NSString).length
+            return TextEdit(range: range, replacement: replacement + after, selection: NSRange(location: caret, length: 0))
+        }
+        let quoted = content.components(separatedBy: "\n").map { $0.isEmpty ? ">" : "> " + $0 }
+        let replacement = (["> \(marker)"] + quoted).joined(separator: "\n")
+        let newLength = (replacement as NSString).length
+        let newSelection: NSRange
+        if selection.length == 0 && !content.contains("\n") {
+            newSelection = NSRange(location: selection.location + newLength - range.length, length: 0)
+        } else {
+            newSelection = NSRange(location: range.location, length: newLength)
+        }
+        return TextEdit(range: range, replacement: replacement + after, selection: newSelection)
     }
 
     // MARK: Inline

@@ -6,6 +6,17 @@ enum CalloutKind: String, CaseIterable, Sendable {
 
     var title: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
 
+    /// The SF Symbol drawn before the title, also shown in the Callout menus.
+    var symbol: String {
+        switch self {
+        case .note: "info.circle"
+        case .tip: "lightbulb"
+        case .important: "exclamationmark.bubble"
+        case .warning: "exclamationmark.triangle"
+        case .caution: "exclamationmark.octagon"
+        }
+    }
+
     private static let opening = try! NSRegularExpression(pattern: "^[ \\t]*>[ \\t]?(\\[!([A-Za-z]+)\\])[ \\t]*")
 
     /// The callout opened by the first line of a quote, and the range of its `[!KIND]` marker

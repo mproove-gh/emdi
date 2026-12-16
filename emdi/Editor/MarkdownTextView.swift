@@ -633,6 +633,7 @@ final class MarkdownTextView: NSTextView {
         formatItems.append(.separator())
         formatItems.append(submenuItem("Heading", FormatCommand.headingGroup))
         formatItems += FormatCommand.blockGroup.map(menuItem)
+        formatItems.append(submenuItem("Callout", FormatCommand.calloutGroup))
         formatItems.append(submenuItem("Insert", FormatCommand.insertGroup))
         if TableStructure.position(in: string, selection: selectedRange()) != nil {
             formatItems.append(tableSubmenuItem())
@@ -677,6 +678,9 @@ final class MarkdownTextView: NSTextView {
         let item = NSMenuItem(title: command.title, action: #selector(performFormatCommand(_:)), keyEquivalent: "")
         item.target = self
         item.representedObject = command.rawValue
+        if let symbol = command.symbol {
+            item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        }
         if let shortcut = command.shortcut {
             // Shown for reference; the shortcuts themselves are handled by the Format menu.
             item.keyEquivalent = String(shortcut.key)

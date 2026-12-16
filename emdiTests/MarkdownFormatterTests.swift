@@ -32,6 +32,39 @@ private func run(_ command: FormatCommand, _ marked: String) -> String {
 }
 
 struct MarkdownFormatterTests {
+    @Test func calloutInsertsOnABlankLine() {
+        #expect(run(.calloutNote, "|") == "> [!NOTE]\n> |")
+        #expect(run(.calloutNote, "text\n|") == "text\n\n> [!NOTE]\n> |")
+        #expect(run(.calloutTip, "|\nnext") == "> [!TIP]\n> |\n\nnext")
+        #expect(run(.calloutTip, "|\n\nnext") == "> [!TIP]\n> |\n\nnext")
+    }
+
+    @Test func calloutWrapsLines() {
+        #expect(run(.calloutTip, "Hello |world") == "> [!TIP]\n> Hello |world")
+        #expect(run(.calloutWarning, "[a\n\nb]") == "[> [!WARNING]\n> a\n>\n> b]")
+        // A text line right after would join the callout: a blank line keeps it out.
+        #expect(run(.calloutNote, "a|\nb") == "> [!NOTE]\n> a|\n\nb")
+    }
+
+    @Test func calloutTurnsAQuoteIntoACallout() {
+        #expect(run(.calloutCaution, "> a\n> b|") == "> [!CAUTION]\n> a\n> b|")
+        #expect(run(.calloutNote, "x\n\n> > a|") == "x\n\n> [!NOTE]\n> > a|")
+    }
+
+    @Test func calloutChangesKindOrToggles() {
+        #expect(run(.calloutTip, "> [!NOTE]\n> te|xt") == "> [!TIP]\n> te|xt")
+        #expect(run(.calloutImportant, "> [!note] Title\n> te|xt") == "> [!IMPORTANT] Title\n> te|xt")
+        #expect(run(.calloutNote, "> [!NOTE]\n> te|xt\n>\n> more") == "te|xt\n\nmore")
+        #expect(run(.calloutNote, "> [!NOTE]|\n> text") == "|text")
+        #expect(run(.calloutNote, "> [!NOTE] Title\n> te|xt") == "Title\nte|xt")
+        #expect(run(.calloutNote, "a\n\n> [!NOTE]\n> te|xt\n\nb") == "a\n\nte|xt\n\nb")
+    }
+
+    @Test func calloutCommandsMatchTheirKinds() {
+        #expect(FormatCommand.calloutGroup.compactMap(\.calloutKind) == CalloutKind.allCases)
+        #expect(FormatCommand.calloutGroup.map(\.title) == ["Note", "Tip", "Important", "Warning", "Caution"])
+    }
+
     @Test func boldWrapsAndUnwraps() {
         #expect(run(.bold, "a [word] b") == "a **[word]** b")
         #expect(run(.bold, "a **[word]** b") == "a [word] b")

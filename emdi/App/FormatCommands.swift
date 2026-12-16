@@ -12,6 +12,9 @@ struct FormatCommands: Commands {
                 ForEach(FormatCommand.headingGroup, id: \.self, content: button)
             }
             ForEach(FormatCommand.blockGroup, id: \.self, content: button)
+            Menu("Callout") {
+                ForEach(FormatCommand.calloutGroup, id: \.self, content: button)
+            }
             Menu("Insert") {
                 ForEach(FormatCommand.insertGroup, id: \.self, content: button)
             }
@@ -27,9 +30,15 @@ struct FormatCommands: Commands {
 
     @ViewBuilder
     private func button(_ command: FormatCommand) -> some View {
-        let button = Button(command.title) {
+        let button = Button {
             NSApp.sendAction(#selector(MarkdownTextView.performFormatCommand(_:)), to: nil,
                              from: FormatCommandSender(command))
+        } label: {
+            if let symbol = command.symbol {
+                Label(command.title, systemImage: symbol)
+            } else {
+                Text(command.title)
+            }
         }
         if let shortcut = command.shortcut {
             button.keyboardShortcut(KeyEquivalent(shortcut.key), modifiers: shortcut.modifiers.eventModifiers)

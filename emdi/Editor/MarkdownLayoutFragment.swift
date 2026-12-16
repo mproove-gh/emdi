@@ -105,7 +105,7 @@ class MarkdownLayoutFragment: NSTextLayoutFragment {
             NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: true)
             let configuration = NSImage.SymbolConfiguration(pointSize: layout.font.pointSize, weight: .semibold)
                 .applying(NSImage.SymbolConfiguration(paletteColors: [EditorPalette.callout(callout)]))
-            if let image = NSImage(systemSymbolName: Self.symbol(for: callout), accessibilityDescription: callout.title)?
+            if let image = NSImage(systemSymbolName: callout.symbol, accessibilityDescription: callout.title)?
                 .withSymbolConfiguration(configuration) {
                 // Keep the symbol's proportions inside the square.
                 var rect = layout.icon
@@ -120,13 +120,4 @@ class MarkdownLayoutFragment: NSTextLayoutFragment {
         super.draw(at: point, in: context)
     }
 
-    private static func symbol(for kind: CalloutKind) -> String {
-        switch kind {
-        case .note: "info.circle"
-        case .tip: "lightbulb"
-        case .important: "exclamationmark.bubble"
-        case .warning: "exclamationmark.triangle"
-        case .caution: "exclamationmark.octagon"
-        }
-    }
 }

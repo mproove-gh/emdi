@@ -37,6 +37,7 @@ The file stays plain Markdown. emdi never converts your text to rich text and ba
   | Quote | ⌥⌘Q |
   | Bullet, numbered and task list | ⌥⌘U, ⌥⌘O, ⌥⌘X |
   | Code block | ⌥⌘C |
+  | Callout (note, tip, important, warning, caution) | Callout submenu |
   | Table, horizontal rule | Format menu |
 
   Each command toggles: applying it again removes the formatting. Every command can be undone.
