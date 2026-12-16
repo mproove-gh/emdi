@@ -25,8 +25,13 @@ enum DocumentTabs {
             $0 !== window && $0.isVisible && $0.tabbingIdentifier == identifier
         }
         guard let host = others.first, host.tabbedWindows?.contains(window) != true else { return }
+        // A tab group takes the frame of the tab being shown. SwiftUI still sizes this new window after
+        // this point (its cascade default, not the page placement, which applies only to a window opened
+        // on its own), which would resize the whole group. Put the host's frame back once it is done.
+        let hostFrame = host.frame
         host.addTabbedWindow(window, ordered: .above)
         window.makeKeyAndOrderFront(nil)
+        DispatchQueue.main.async { window.setFrame(hostFrame, display: true) }
     }
 }
 

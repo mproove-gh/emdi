@@ -120,6 +120,7 @@ zsh tools/make-installers.sh                                       # Release bui
 ## Document tabs (implemented)
 
 - Every document opens as a tab of the frontmost emdi window, whatever the system's "Prefer tabs when opening documents" setting says. `DocumentTabsHook` (`emdi/App/DocumentTabs.swift`) is a background view in each document scene. It catches the `NSWindow` in `viewDidMoveToWindow`, and `DocumentTabs.adopt` gives it the `emdi.document` tabbing identifier and joins it to the frontmost visible document window with `addTabbedWindow`.
+- A tab group takes the frame of the tab being shown, and SwiftUI still sizes the new window after `adopt` (its 900 × 496 cascade default: the page placement only applies to a window opened on its own), so `adopt` sets the host's frame back on the next main-queue turn. Setting it before `addTabbedWindow` doesn't work, SwiftUI overrides it.
 - To check this in the running app without Accessibility access, list emdi's layer-0 windows with `CGWindowListCopyWindowInfo` from a small `swift` script. Tabs show up as several windows with the same frame, only one of them on screen.
 
 ## App icon (implemented)
