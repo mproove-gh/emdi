@@ -55,6 +55,7 @@ enum KeyboardShortcutList {
                 Item(title: "Open a link", keys: "⌘ Click"),
                 Item(title: "Tick a task", keys: "Click the box"),
                 Item(title: "Preview an image in Quick Look", keys: "Double-click"),
+                Item(title: "Show a clipped table in full", keys: "Click ⤡"),
                 Item(title: "Insert images", keys: "Drop or ⌘V"),
             ]),
             Section(title: "Window", items: [

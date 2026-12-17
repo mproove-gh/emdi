@@ -145,6 +145,9 @@ struct MarkdownEditorView: NSViewRepresentable {
             guard let textView, !textView.hasMarkedText() else { return }
             spans = MarkdownStyler.spans(for: textView.string)
             textView.codeBlockRanges = spans.filter { $0.kind == .codeBlock }.map(\.range)
+            var tables: [NSRange] = []
+            for span in spans { if case .tableRow = span.kind, tables.last != span.blockRange { tables.append(span.blockRange) } }
+            textView.tableRanges = tables
             textView.linkRanges = spans.filter { $0.kind == .link }.map(\.range)
             textView.tableCells = spans.filter { if case .tableCell = $0.kind { true } else { false } }
             textView.taskPrefixRanges = spans.compactMap { span in

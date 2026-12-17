@@ -47,6 +47,7 @@ final class MarkdownTextView: NSTextView {
         super.mouseMoved(with: event)
         let point = convert(event.locationInWindow, from: nil)
         showCopyButton(at: point)
+        showExpandButton(at: point)
         if isOverControl(point) { NSCursor.arrow.set() }
         updateLinkCursor(at: point, flags: event.modifierFlags)
     }
@@ -64,12 +65,15 @@ final class MarkdownTextView: NSTextView {
 
     /// Checkboxes and the copy button are clicked, not typed in: they get the arrow, not the I-beam.
     func isOverControl(_ point: NSPoint) -> Bool {
-        (!copyButton.isHidden && copyButton.frame.contains(point)) || checkbox(at: point) != nil
+        (!copyButton.isHidden && copyButton.frame.contains(point))
+            || (!expandButton.isHidden && expandButton.frame.contains(point))
+            || checkbox(at: point) != nil
     }
 
     override func mouseExited(with event: NSEvent) {
         super.mouseExited(with: event)
         hideCopyButton()
+        hideExpandButton()
     }
 
     /// Shows the button at the top right of the code block under `point`, if any.
@@ -127,6 +131,78 @@ final class MarkdownTextView: NSTextView {
             try? await Task.sleep(for: .seconds(1.2))
             self?.copyButton.copied = false
         }
+    }
+
+    // MARK: Wide table button
+
+    /// Source ranges of the tables, set by the coordinator after each parse.
+    var tableRanges: [NSRange] = [] {
+        didSet { hideExpandButton() }
+    }
+
+    private var hoveredTable: NSRange?
+
+    private lazy var expandButton: ExpandTableButton = {
+        let button = ExpandTableButton(frame: .zero)
+        button.target = self
+        button.action = #selector(showHoveredTable)
+        button.toolTip = "Show Full Table"
+        button.setAccessibilityLabel("Show Full Table")
+        button.isHidden = true
+        addSubview(button)
+        return button
+    }()
+
+    /// Over a table cut at the column's edge, shows the button that opens it in full,
+    /// at the right end of its header row.
+    private func showExpandButton(at point: NSPoint) {
+        guard let layoutManager = textLayoutManager, let content = layoutManager.textContentManager else { return }
+        let origin = textContainerOrigin
+        let containerPoint = CGPoint(x: point.x - origin.x, y: point.y - origin.y)
+        guard let fragment = layoutManager.textLayoutFragment(for: containerPoint) as? TableRowLayoutFragment,
+              fragment.isClipped else {
+            hideExpandButton()
+            return
+        }
+        let offset = content.offset(from: content.documentRange.location, to: fragment.rangeInElement.location)
+        guard let table = tableRanges.first(where: { offset >= $0.location && offset < NSMaxRange($0) }) else {
+            hideExpandButton()
+            return
+        }
+        guard table != hoveredTable || expandButton.isHidden else { return }
+        guard let start = content.location(content.documentRange.location, offsetBy: table.location),
+              let header = layoutManager.textLayoutFragment(for: start),
+              let line = header.textLineFragments.first else { return }
+        let containerWidth = textContainer?.size.width ?? bounds.width
+        let side = ExpandTableButton.side
+        let midY = origin.y + header.layoutFragmentFrame.minY + line.typographicBounds.midY
+        expandButton.frame = NSRect(x: origin.x + containerWidth - side - 4, y: (midY - side / 2).rounded(),
+                                    width: side, height: side)
+        expandButton.isHidden = false
+        hoveredTable = table
+    }
+
+    private func hideExpandButton() {
+        hoveredTable = nil
+        expandButton.isHidden = true
+    }
+
+    /// Opens the hovered table in its own window, at full width.
+    @objc func showHoveredTable() {
+        guard let table = hoveredTable, NSMaxRange(table) <= (string as NSString).length else { return }
+        let text = string as NSString
+        let lines = text.lineRange(for: table)
+        var anchor: NSRect?
+        if let layoutManager = textLayoutManager, let content = layoutManager.textContentManager,
+           let start = content.location(content.documentRange.location, offsetBy: table.location),
+           let header = layoutManager.textLayoutFragment(for: start), let window {
+            let frame = header.layoutFragmentFrame.offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
+            anchor = window.convertToScreen(convert(frame, to: nil))
+        }
+        let name = window?.title ?? ""
+        hideExpandButton()
+        WideTableWindow.shared.show(table: text.substring(with: lines).trimmingCharacters(in: .newlines),
+                                    title: name.isEmpty ? "Table" : "\(name) – Table", from: window, anchor: anchor)
     }
 
     // MARK: Links
@@ -732,6 +808,37 @@ final class CopyCodeButton: NSButton {
         let width = size.height + 4 + size.width
         // Same place as the drawn label: the frame is that label's rect grown by 5 × 3 points.
         CodeBlockLayoutFragment.drawCopy(label, in: CGRect(x: 5, y: 3, width: width, height: size.height))
+    }
+
+    override var isFlipped: Bool { true }
+}
+
+/// The button over a table cut at the column's edge: opens the table in full in its own window.
+final class ExpandTableButton: NSButton {
+    static let side: CGFloat = 22
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        isBordered = false
+        title = ""
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let shape = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 5, yRadius: 5)
+        EditorPalette.background.setFill()
+        shape.fill()
+        EditorPalette.border.setStroke()
+        shape.lineWidth = 1
+        shape.stroke()
+        let configuration = NSImage.SymbolConfiguration(pointSize: 11, weight: .medium)
+            .applying(NSImage.SymbolConfiguration(paletteColors: [EditorPalette.text]))
+        guard let symbol = NSImage(systemSymbolName: "arrow.up.left.and.arrow.down.right", accessibilityDescription: nil)?
+            .withSymbolConfiguration(configuration) else { return }
+        let size = symbol.size
+        symbol.draw(in: NSRect(x: ((bounds.width - size.width) / 2).rounded(), y: ((bounds.height - size.height) / 2).rounded(),
+                               width: size.width, height: size.height))
     }
 
     override var isFlipped: Bool { true }

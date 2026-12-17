@@ -325,4 +325,61 @@ struct EditorInteractionTests {
         let headingEnd = try host.location(of: "## The Target") + 13
         #expect(host.textView.selectedRange() == NSRange(location: headingEnd, length: 0))
     }
+
+    static let wideTable = (1...8).map { "Column header number \($0)" }.joined(separator: " | ")
+
+    /// A table too wide even when shrunk: hovering it shows a button that opens it in full in its own window,
+    /// which closes as soon as the document window becomes key again.
+    @Test func clippedTablesOpenInFullInTheirOwnWindow() throws {
+        LastDocumentQuitter.shared.terminate = {}
+        let cells = (1...8).map { "cell \($0)" }.joined(separator: " | ")
+        let dashes = Array(repeating: "---", count: 8).joined(separator: " | ")
+        let host = try EditorTestHost(text: "Intro.\n\n| \(Self.wideTable) |\n| \(dashes) |\n| \(cells) |\n\nEnd.\n")
+        defer { host.close(); WideTableWindow.shared.close() }
+        host.textView.setSelectedRange(NSRange(location: 0, length: 0))
+        host.pump()
+        let header = try #require(host.fragment(at: try host.location(of: "| Column")) as? TableRowLayoutFragment)
+        #expect(header.isClipped)
+        let column = try #require(host.textView.textContainer?.size.width)
+
+        // Hover the table: the button appears at the column's right edge and counts as a control.
+        let line = try #require(header.textLineFragments.first)
+        let inTable = host.viewPoint(CGPoint(x: 60, y: line.typographicBounds.midY), in: header)
+        host.textView.mouseMoved(with: NSEvent.mouseEvent(
+            with: .mouseMoved, location: host.textView.convert(inTable, to: nil), modifierFlags: [], timestamp: 0,
+            windowNumber: host.window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)!)
+        let button = try #require(host.textView.subviews.first { $0 is ExpandTableButton && !$0.isHidden })
+        #expect(host.textView.isOverControl(NSPoint(x: button.frame.midX, y: button.frame.midY)))
+        #expect(button.frame.maxX <= host.textView.textContainerOrigin.x + column)
+
+        // Click it: the table opens unclipped, wider than the editor's column.
+        (button as? NSButton)?.performClick(nil)
+        host.pump()
+        let window = try #require(WideTableWindow.shared.window)
+        let scrollView = try #require(window.contentView as? NSScrollView)
+        let textView = try #require(scrollView.documentView as? NSTextView)
+        #expect(textView.string.hasPrefix("| Column header number 1"))
+        #expect(textView.isEditable == false)
+        #expect(textView.frame.width > column)
+        let layoutManager = try #require(textView.textLayoutManager)
+        var rows: [TableRowLayoutFragment] = []
+        layoutManager.enumerateTextLayoutFragments(from: layoutManager.documentRange.location, options: [.ensuresLayout]) { fragment in
+            if let row = fragment as? TableRowLayoutFragment { rows.append(row) }
+            return true
+        }
+        #expect(rows.count == 3 && rows.allSatisfy { !$0.isClipped })
+        let right = try #require(rows.first?.cellBorders.map(\.x).max())
+        let container = try #require(textView.textContainer?.size.width)
+        #expect(right <= container)
+        #expect(button.isHidden)
+
+        // Going back to the document closes it. Posted by hand: a window of the test host only becomes key
+        // while the app is active, which depends on what else runs.
+        NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: window)
+        host.pump()
+        #expect(WideTableWindow.shared.window != nil)
+        NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: host.window)
+        host.pump()
+        #expect(WideTableWindow.shared.window == nil)
+    }
 }
