@@ -50,7 +50,7 @@ enum AboutPanel {
 struct AboutCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
-            Button("About emdi") { AboutPanel.show() }
+            Button("About eMDi") { AboutPanel.show() }
         }
     }
 }

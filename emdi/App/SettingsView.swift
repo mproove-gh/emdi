@@ -264,7 +264,7 @@ private struct FontsPane: View {
         return VStack(alignment: .leading, spacing: 6) {
             Text("Heading").font(Font(fonts.heading(level: 2) as CTFont))
             Text("The quick brown fox jumps over the lazy dog.").font(Font(fonts.body as CTFont))
-            Text("let greeting = \"Hello, emdi\"")
+            Text("let greeting = \"Hello, eMDi\"")
                 .font(Font(fonts.code as CTFont))
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
@@ -311,7 +311,7 @@ private struct DefaultAppSection: View {
 
     var body: some View {
         Section {
-            LabeledContent("Open Markdown files with emdi") {
+            LabeledContent("Open Markdown files with eMDi") {
                 if isDefault {
                     Label("Default", systemImage: "checkmark.circle.fill")
                         .foregroundStyle(.secondary)
@@ -349,10 +349,10 @@ private struct DefaultAppSection: View {
     private var footer: String {
         if isDefault {
             return previous == nil
-                ? "Choose the app that should open .md files instead of emdi."
-                : "Restoring gives .md files back to the app that opened them before emdi."
+                ? "Choose the app that should open .md files instead of eMDi."
+                : "Restoring gives .md files back to the app that opened them before eMDi."
         }
-        return "Double-clicking a .md file in the Finder then opens it in emdi. This copy of emdi is the one registered: if you move the app, make it the default again."
+        return "Double-clicking a .md file in the Finder then opens it in eMDi. This copy of eMDi is the one registered: if you move the app, make it the default again."
     }
 
     private func run(_ action: @escaping @MainActor () async throws -> Void) {

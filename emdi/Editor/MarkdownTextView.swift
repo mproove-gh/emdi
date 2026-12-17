@@ -502,7 +502,7 @@ final class MarkdownTextView: NSTextView {
         guard let documentURL else {
             let alert = NSAlert()
             alert.messageText = "Save the document first"
-            alert.informativeText = "emdi saves pasted images in a folder next to the document, so the document needs a place on disk."
+            alert.informativeText = "eMDi saves pasted images in a folder next to the document, so the document needs a place on disk."
             if let window { alert.beginSheetModal(for: window) } else { alert.runModal() }
             return true
         }

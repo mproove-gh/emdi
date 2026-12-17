@@ -41,7 +41,9 @@ targets:
     info:
       path: emdi/Info.plist
       properties:
-        CFBundleDisplayName: emdi
+        # The name shown in the menu bar, the Dock and the About panel. PRODUCT_NAME stays emdi (file names).
+        CFBundleName: eMDi
+        CFBundleDisplayName: eMDi
         # Versions come from MARKETING_VERSION / CURRENT_PROJECT_VERSION above.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)

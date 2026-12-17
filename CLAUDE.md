@@ -11,6 +11,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The project is for personal use only (no App Store and no notarization).
 
+The app's name is written **eMDi** wherever the user sees it: menus, About panel, Dock, Settings and alerts. It comes from `CFBundleName` / `CFBundleDisplayName` in `project.yml`. `PRODUCT_NAME`, the bundle file `emdi.app`, the scheme, identifiers and code stay `emdi`.
+
 Status: live rendering v1 is in place. That covers headings, bold, italic, strikethrough, inline code, links, lists, quotes, fenced code blocks and rules, with syntax hidden outside the caret's block. The formatting commands are in place too: context menu, Format menu and shortcuts. Tables, clickable task checkboxes, local images and code highlighting are in too, which completes the initial feature set. Keep this file up to date as they land.
 
 ## Platform and language
